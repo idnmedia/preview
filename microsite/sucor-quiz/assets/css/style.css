@@ -260,7 +260,7 @@
 
   /* ===== NAME INPUT CARD ===== */
   .name-input-card {
-    width: 100%;
+    width: auto;
     max-width: 280px;
     background-image: url('../img/mobile/input-name-box.png');
     background-size: contain;
@@ -284,7 +284,7 @@
     max-width: 90%;
   }
   .name-input {
-    width: 100%;
+    width: auto;
     padding: 0.6rem 1rem;
     border: none;
     font-family: "Funnel Display", sans-serif;
@@ -738,7 +738,7 @@
 }
 @media (max-height: 700px) {
     .result-buttons {
-        bottom: 6vh;
+        bottom: 3vh;
     }
     .btn-result {
         min-height: 35px;
@@ -809,7 +809,7 @@
       line-height: 1.5;
     }
     .bottom-section {
-      bottom: 6vh;
+      bottom: 3vh;
     }
     .bottom-section span {
       font-size: 1rem;
@@ -834,13 +834,13 @@
           max-width: 160px;
         }
     .intro-second-desc {
-      font-size: 1.4rem;
+      font-size: 1.2rem;
       max-width: 100%;
       line-height: 1.2;
         margin: 0;
     }
     .btn-start-quiz {
-      margin-top: 2rem;
+      margin-top: 1.2rem;
     }
     .btn-start-quiz img {
       max-width: 160px;

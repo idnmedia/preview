@@ -236,187 +236,148 @@
     
     <script>
 (function() {
-  // ═══════════════════════════════════════════════════════════════
-  //  RESULT BACKGROUNDS
-  // ═══════════════════════════════════════════════════════════════
-  const resultBackgrounds = {
-    A: {
-      mobile: {
-        slide1: 'assets/img/mobile/results/king-slide1.jpg',
-        slide2: 'assets/img/mobile/results/king-slide2.jpg',
-        share: 'assets/img/share/socmed-king.jpg'
-      },
-      desktop: {
-        slide1: 'assets/img/desktop/results/king.jpg',
-        share: 'assets/img/share/socmed-king.jpg'
-      }
-    },
-    B: {
-      mobile: {
-        slide1: 'assets/img/mobile/results/pawn-slide1.jpg',
-        slide2: 'assets/img/mobile/results/pawn-slide2.jpg',
-        share: 'assets/img/share/socmed-pawn.jpg'
-      },
-      desktop: {
-        slide1: 'assets/img/desktop/results/pawn.jpg',
-        share: 'assets/img/share/socmed-pawn.jpg'
-      }
-    },
-    C: {
-      mobile: {
-        slide1: 'assets/img/mobile/results/rook-slide1.jpg',
-        slide2: 'assets/img/mobile/results/rook-slide2.jpg',
-        share: 'assets/img/share/socmed-rook.jpg'
-      },
-      desktop: {
-        slide1: 'assets/img/desktop/results/rook.jpg',
-        share: 'assets/img/share/socmed-rook.jpg'
-      }
-    },
-    D: {
-      mobile: {
-        slide1: 'assets/img/mobile/results/knight-slide1.jpg',
-        slide2: 'assets/img/mobile/results/knight-slide2.jpg',
-        share: 'assets/img/share/socmed-knight.jpg'
-      },
-      desktop: {
-        slide1: 'assets/img/desktop/results/knight.jpg',
-        share: 'assets/img/share/socmed-knight.jpg'
-      }
-    },
-    E: {
-      mobile: {
-        slide1: 'assets/img/mobile/results/queen-slide1.jpg',
-        slide2: 'assets/img/mobile/results/queen-slide2.jpg',
-        share: 'assets/img/share/socmed-queen.jpg'
-      },
-      desktop: {
-        slide1: 'assets/img/desktop/results/queen.jpg',
-        share: 'assets/img/share/socmed-queen.jpg'
-      }
-    }
-  };
+  'use strict';
 
   // ═══════════════════════════════════════════════════════════════
-  //  API CONFIG
+  //  ⚙️  FEATURE FLAG
+  //  Set ke true SETELAH backend support:
+  //   - field tambahan di POST /api/quiz/submit (userName, meta, dll)
+  //   - endpoint POST /api/quiz/event
+  //  Selama false → payload HANYA { answers: [{questionId, answer}] }
+  //  sesuai dokumen API Quiz v1.
+  // ═══════════════════════════════════════════════════════════════
+  const EXTENDED_ANALYTICS = false;
+
+  // ═══════════════════════════════════════════════════════════════
+  //  CONFIG
   // ═══════════════════════════════════════════════════════════════
   const API_BASE = 'https://api.findyourinvestingtype.com';
 
   const CODE_TO_TYPE = {
-    KING:   'A',
-    PAWN:   'B',
-    ROOK:   'C',
-    KNIGHT: 'D',
-    QUEEN:  'E'
+    KING: 'A', PAWN: 'B', ROOK: 'C', KNIGHT: 'D', QUEEN: 'E'
   };
 
-  // ═══════════════════════════════════════════════════════════════
-  //  NEW: STORAGE KEYS
-  // ═══════════════════════════════════════════════════════════════
-  const QUIZ_PROGRESS_KEY = 'quizProgress';   // { currentQuestion, answers, userName }
+  const STORAGE_KEYS = {
+    PROGRESS:  'quizProgress',
+    USER_NAME: 'quizUserName',
+    RESULT_ID: 'quizResultId',
+    SESSION:   'quizSessionId',
+    UTM:       'quizUtm'
+  };
+
+  const DESKTOP_BREAKPOINT = 769;
+  const TOTAL_QUESTIONS    = 7;
+
+  const resultBackgrounds = {
+    A: { mobile: { slide1: 'assets/img/mobile/results/king-slide1.jpg',   slide2: 'assets/img/mobile/results/king-slide2.jpg',   share: 'assets/img/share/socmed-king.jpg'   }, desktop: { slide1: 'assets/img/desktop/results/king.jpg',   share: 'assets/img/share/socmed-king.jpg'   } },
+    B: { mobile: { slide1: 'assets/img/mobile/results/pawn-slide1.jpg',   slide2: 'assets/img/mobile/results/pawn-slide2.jpg',   share: 'assets/img/share/socmed-pawn.jpg'   }, desktop: { slide1: 'assets/img/desktop/results/pawn.jpg',   share: 'assets/img/share/socmed-pawn.jpg'   } },
+    C: { mobile: { slide1: 'assets/img/mobile/results/rook-slide1.jpg',   slide2: 'assets/img/mobile/results/rook-slide2.jpg',   share: 'assets/img/share/socmed-rook.jpg'   }, desktop: { slide1: 'assets/img/desktop/results/rook.jpg',   share: 'assets/img/share/socmed-rook.jpg'   } },
+    D: { mobile: { slide1: 'assets/img/mobile/results/knight-slide1.jpg', slide2: 'assets/img/mobile/results/knight-slide2.jpg', share: 'assets/img/share/socmed-knight.jpg' }, desktop: { slide1: 'assets/img/desktop/results/knight.jpg', share: 'assets/img/share/socmed-knight.jpg' } },
+    E: { mobile: { slide1: 'assets/img/mobile/results/queen-slide1.jpg',  slide2: 'assets/img/mobile/results/queen-slide2.jpg',  share: 'assets/img/share/socmed-queen.jpg'  }, desktop: { slide1: 'assets/img/desktop/results/queen.jpg',  share: 'assets/img/share/socmed-queen.jpg'  } }
+  };
 
   // ═══════════════════════════════════════════════════════════════
   //  STATE
   // ═══════════════════════════════════════════════════════════════
-  let currentQuestion = 0,
-    totalQuestions = 7,
-    answers = new Array(7).fill(null),
-    isTransitioning = false,
-    userName = "",
-    currentResultType = null,
-    currentResultSlide = 0;
+  let currentQuestion    = 0;
+  let answers            = new Array(TOTAL_QUESTIONS).fill(null);
+  let questionTimings    = new Array(TOTAL_QUESTIONS).fill(0);   // debug lokal saja
+  let questionStartTime  = null;
+  let quizStartedAt      = null;
+  let isTransitioning    = false;
+  let userName           = '';
+  let currentResultType  = null;
+  let currentResultSlide = 0;
+
+  let touchStartX = 0, touchEndX = 0, touchStartYForHero = 0;
 
   // ═══════════════════════════════════════════════════════════════
   //  DOM REFS
   // ═══════════════════════════════════════════════════════════════
-  const heroPage       = document.getElementById('heroPage'),
-    introPage          = document.getElementById('introSecondPage'),
-    namePage           = document.getElementById('nameStep'),
-    quizPage           = document.getElementById('quizMode'),
-    resultPage         = document.getElementById('resultMode'),
-    mainLogo           = document.getElementById('mainLogo'),
-    resultLogoRight    = document.getElementById('resultLogoRight');
-
-  let touchStartX = 0,
-    touchEndX = 0;
-  let touchStartYForHero = 0;
-
-  const DESKTOP_BREAKPOINT = 769;
+  const heroPage        = document.getElementById('heroPage');
+  const introPage       = document.getElementById('introSecondPage');
+  const namePage        = document.getElementById('nameStep');
+  const quizPage        = document.getElementById('quizMode');
+  const resultPage      = document.getElementById('resultMode');
+  const mainLogo        = document.getElementById('mainLogo');
+  const resultLogoRight = document.getElementById('resultLogoRight');
 
   // ═══════════════════════════════════════════════════════════════
-  //  DEVICE / VIEWPORT HELPERS
+  //  SAFE STORAGE
   // ═══════════════════════════════════════════════════════════════
-  function isDesktopViewport() {
-    return window.innerWidth >= DESKTOP_BREAKPOINT;
-  }
+  const safeGet    = (k)    => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const safeSet    = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  const safeRemove = (k)    => { try { localStorage.removeItem(k); } catch (e) {} };
 
-  function isMobileDevice() {
-    return /Android|iPhone|iPad|iPod|webOS/i.test(navigator.userAgent)
-      || ('ontouchstart' in window && window.innerWidth < 768);
-  }
-
-  function getResultBgSet(t) {
-    const set = resultBackgrounds[t];
-    if (!set) return null;
-    return isDesktopViewport() ? set.desktop : set.mobile;
-  }
+  // ═══════════════════════════════════════════════════════════════
+  //  DEVICE HELPERS
+  // ═══════════════════════════════════════════════════════════════
+  const isDesktopViewport = () => window.innerWidth >= DESKTOP_BREAKPOINT;
+  const isMobileDevice    = () =>
+    /Android|iPhone|iPad|iPod|webOS/i.test(navigator.userAgent)
+    || ('ontouchstart' in window && window.innerWidth < 768);
 
   function showLogos(showMain, showResultRight) {
-    mainLogo.style.display = showMain ? 'flex' : 'none';
+    mainLogo.style.display        = showMain        ? 'flex' : 'none';
     resultLogoRight.style.display = showResultRight ? 'flex' : 'none';
   }
 
   // ═══════════════════════════════════════════════════════════════
-  //  NEW: QUIZ PROGRESS PERSISTENCE
+  //  UTM CAPTURE (lokal — siap dipakai kalau BE support)
+  // ═══════════════════════════════════════════════════════════════
+  function captureUtmOnce() {
+    if (safeGet(STORAGE_KEYS.UTM)) return;
+    try {
+      const p = new URLSearchParams(window.location.search);
+      const utm = {};
+      ['utm_source','utm_medium','utm_campaign','utm_content','utm_term'].forEach(k => {
+        const v = p.get(k);
+        if (v) utm[k] = v;
+      });
+      if (Object.keys(utm).length) {
+        safeSet(STORAGE_KEYS.UTM, JSON.stringify(utm));
+      }
+    } catch (e) {}
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  //  PROGRESS PERSISTENCE
   // ═══════════════════════════════════════════════════════════════
   function saveQuizProgress() {
-    try {
-      localStorage.setItem(QUIZ_PROGRESS_KEY, JSON.stringify({
-        currentQuestion: currentQuestion,
-        answers: answers,
-        userName: userName
-      }));
-    } catch (e) {
-      // localStorage penuh / disabled → diamkan saja
-    }
+    safeSet(STORAGE_KEYS.PROGRESS, JSON.stringify({
+      currentQuestion, answers, questionTimings, userName, quizStartedAt
+    }));
   }
+  const clearQuizProgress = () => safeRemove(STORAGE_KEYS.PROGRESS);
 
-  function clearQuizProgress() {
-    try { localStorage.removeItem(QUIZ_PROGRESS_KEY); } catch (e) {}
-  }
-
-  /**
-   * Dipanggil saat init. Mengembalikan true kalau berhasil restore,
-   * false kalau tidak ada progress / data tidak valid.
-   */
   function restoreQuizProgress() {
     try {
-      const raw = localStorage.getItem(QUIZ_PROGRESS_KEY);
+      const raw = safeGet(STORAGE_KEYS.PROGRESS);
       if (!raw) return false;
-
       const p = JSON.parse(raw);
       if (!p || typeof p !== 'object') return false;
       if (!p.userName || typeof p.userName !== 'string') return false;
       if (!Array.isArray(p.answers)) return false;
 
-      // Rebuild answers array dengan panjang sesuai totalQuestions
-      const restored = new Array(totalQuestions).fill(null);
-      for (let i = 0; i < totalQuestions && i < p.answers.length; i++) {
-        if (typeof p.answers[i] === 'string') restored[i] = p.answers[i];
+      const rAns = new Array(TOTAL_QUESTIONS).fill(null);
+      const rTim = new Array(TOTAL_QUESTIONS).fill(0);
+      for (let i = 0; i < TOTAL_QUESTIONS; i++) {
+        if (typeof p.answers[i] === 'string') rAns[i] = p.answers[i];
+        if (p.questionTimings && typeof p.questionTimings[i] === 'number') {
+          rTim[i] = p.questionTimings[i];
+        }
       }
+      if (rAns.every(a => !a)) return false;
 
-      // Minimal harus ada 1 jawaban, kalau kosong semua berarti user
-      // belum benar-benar mulai — biarkan mulai dari awal.
-      if (restored.every(a => !a)) return false;
+      userName        = p.userName;
+      answers         = rAns;
+      questionTimings = rTim;
+      quizStartedAt   = p.quizStartedAt || new Date().toISOString();
 
-      // Set state
-      userName = p.userName;
-      answers = restored;
       const cq = Number(p.currentQuestion);
-      currentQuestion = Math.max(0, Math.min(isNaN(cq) ? 0 : cq, totalQuestions - 1));
+      currentQuestion = Math.max(0, Math.min(isNaN(cq) ? 0 : cq, TOTAL_QUESTIONS - 1));
       isTransitioning = false;
 
-      // Pindah UI ke halaman quiz
       [heroPage, introPage, namePage].forEach(pg => {
         pg.classList.add('page-hidden');
         pg.classList.remove('page-visible');
@@ -437,16 +398,15 @@
   // ═══════════════════════════════════════════════════════════════
   //  PAGE TRANSITION
   // ═══════════════════════════════════════════════════════════════
-  function transitionToPage(currentPage, nextPage, callback) {
+  function transitionToPage(currentPage, nextPage, cb) {
     currentPage.classList.remove('page-visible');
     currentPage.classList.add('page-hidden');
-
     setTimeout(() => {
       nextPage.classList.remove('page-hidden');
       nextPage.classList.add('page-visible');
       document.querySelector('.container').scrollTop = 0;
       if (nextPage === resultPage) nextPage.scrollTop = 0;
-      if (callback) callback();
+      if (cb) cb();
     }, 350);
   }
 
@@ -460,31 +420,22 @@
 
   window.addEventListener('wheel', e => {
     if (window.innerWidth >= DESKTOP_BREAKPOINT) return;
-    if (!heroPage.classList.contains('page-hidden') && e.deltaY > 20) {
-      goToIntroSecond();
-    }
+    if (!heroPage.classList.contains('page-hidden') && e.deltaY > 20) goToIntroSecond();
   }, { passive: true });
 
-  document.getElementById('heroPage').addEventListener('touchstart', function(e) {
-    touchStartYForHero = e.touches[0].clientY;
-  }, { passive: true });
-
-  document.getElementById('heroPage').addEventListener('touchend', function(e) {
+  heroPage.addEventListener('touchstart', e => { touchStartYForHero = e.touches[0].clientY; }, { passive: true });
+  heroPage.addEventListener('touchend', e => {
     if (heroPage.classList.contains('page-hidden')) return;
-    const touchEndY = e.changedTouches[0].clientY;
-    if (touchStartYForHero - touchEndY > 50) {
-      goToIntroSecond();
-    }
+    if (touchStartYForHero - e.changedTouches[0].clientY > 50) goToIntroSecond();
   }, { passive: true });
 
   document.getElementById('btnStartQuiz').addEventListener('click', () => {
     transitionToPage(introPage, namePage);
     showLogos(true, false);
-    // NEW: prefill nama kalau sebelumnya sudah pernah input
-    const savedName = localStorage.getItem('quizUserName');
+    const savedName = safeGet(STORAGE_KEYS.USER_NAME);
     if (savedName) {
-      const nameInput = document.getElementById('userNameInput');
-      if (nameInput) nameInput.value = savedName;
+      const el = document.getElementById('userNameInput');
+      if (el) el.value = savedName;
     }
   });
 
@@ -498,40 +449,41 @@
       document.getElementById('nameError').textContent = 'Nama minimal 2 karakter ya.';
       return;
     }
-
     if (n.length > 15) {
       document.getElementById('nameError').textContent = 'Nama maksimal 15 karakter ya.';
       return;
     }
     document.getElementById('nameError').textContent = '';
     userName = n;
+    safeSet(STORAGE_KEYS.USER_NAME, n);
 
-    // NEW: simpan nama + progress supaya nama tetap ada kalau user balik
-    try { localStorage.setItem('quizUserName', n); } catch (e) {}
+    currentQuestion   = 0;
+    answers.fill(null);
+    questionTimings.fill(0);
+    questionStartTime = null;
+    quizStartedAt     = new Date().toISOString();
+    isTransitioning   = false;
+
     saveQuizProgress();
-
     transitionToPage(namePage, quizPage);
     showLogos(true, false);
-    currentQuestion = 0;
-    answers.fill(null);
-    isTransitioning = false;
     createDots();
     showQuestion(0);
-    saveQuizProgress(); // NEW: simpan state awal (Q1)
+    saveQuizProgress();
   };
 
   // ═══════════════════════════════════════════════════════════════
-  //  PROGRESS DOTS
+  //  DOTS
   // ═══════════════════════════════════════════════════════════════
   function createDots() {
     const c = document.getElementById('progressDots');
     c.innerHTML = '';
-    for (let i = 0; i < totalQuestions; i++) {
+    for (let i = 0; i < TOTAL_QUESTIONS; i++) {
       const d = document.createElement('span');
       d.className = 'dot' + (i === 0 ? ' active' : '');
       c.appendChild(d);
     }
-    document.getElementById('questionCounterCenter').textContent = '1 / 7';
+    document.getElementById('questionCounterCenter').textContent = `1 / ${TOTAL_QUESTIONS}`;
   }
 
   function updateDots() {
@@ -540,7 +492,8 @@
       if (i < currentQuestion) d.classList.add('completed');
       if (i === currentQuestion) d.classList.add('active');
     });
-    document.getElementById('questionCounterCenter').textContent = `${currentQuestion + 1} / ${totalQuestions}`;
+    document.getElementById('questionCounterCenter').textContent =
+      `${currentQuestion + 1} / ${TOTAL_QUESTIONS}`;
   }
 
   // ═══════════════════════════════════════════════════════════════
@@ -552,14 +505,22 @@
     const q = document.querySelectorAll('.question')[currentQuestion];
     q.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
     btn.classList.add('selected');
+
+    // Timing — simpan lokal, buat debug / future use
+    if (questionStartTime) {
+      questionTimings[currentQuestion] = Date.now() - questionStartTime;
+      questionStartTime = null;
+    }
+
     answers[currentQuestion] = type;
     isTransitioning = true;
+    saveQuizProgress();
 
     setTimeout(() => {
-      if (currentQuestion < totalQuestions - 1) {
+      if (currentQuestion < TOTAL_QUESTIONS - 1) {
         currentQuestion++;
         showQuestion(currentQuestion);
-        saveQuizProgress(); // NEW: persist progress setiap pindah soal
+        saveQuizProgress();
         isTransitioning = false;
       } else {
         showResult();
@@ -571,28 +532,54 @@
     const questions = document.querySelectorAll('.question');
     questions.forEach(q => q.style.display = 'none');
     questions[i].style.display = 'block';
+
     const saved = answers[i];
     questions[i].querySelectorAll('.option-btn').forEach(b => {
       b.classList.remove('selected');
-      if (saved && b.getAttribute('onclick').includes(`'${saved}'`)) b.classList.add('selected');
+      const attr = b.getAttribute('onclick') || '';
+      if (saved && attr.indexOf(`'${saved}'`) !== -1) b.classList.add('selected');
     });
+
     updateDots();
+    questionStartTime = Date.now();
   }
 
   // ═══════════════════════════════════════════════════════════════
-  //  API CALLS
+  //  API — SUBMIT (sesuai dokumen: HANYA questionId & answer)
   // ═══════════════════════════════════════════════════════════════
-  async function submitQuizAnswers(answersArr) {
-    if (answersArr.some(a => !a)) {
-      throw new Error('Ada soal yang belum dijawab.');
-    }
+  async function submitQuizAnswers() {
+    if (answers.some(a => !a)) throw new Error('Ada soal yang belum dijawab.');
 
+    // ── Payload dasar (WAJIB, sesuai dokumen) ──
     const payload = {
-      answers: answersArr.map((answer, i) => ({
+      answers: answers.map((answer, i) => ({
         questionId: i + 1,
         answer: answer
       }))
     };
+
+    // ── Extended payload (opsional, HANYA kalau EXTENDED_ANALYTICS=true) ──
+    // JANGAN aktifkan selama BE belum update schema — akan ditolak 400.
+    if (EXTENDED_ANALYTICS) {
+      payload.userName  = userName;
+      payload.sessionId = safeGet(STORAGE_KEYS.SESSION);
+      payload.meta      = {
+        startedAt:   quizStartedAt,
+        completedAt: new Date().toISOString(),
+        timings:     questionTimings,
+        device: {
+          isMobile:  isMobileDevice(),
+          isDesktop: isDesktopViewport(),
+          userAgent: navigator.userAgent,
+          language:  navigator.language
+        },
+        source: {
+          url:      window.location.href,
+          referrer: document.referrer || null,
+          utm:      safeGet(STORAGE_KEYS.UTM) ? JSON.parse(safeGet(STORAGE_KEYS.UTM)) : null
+        }
+      };
+    }
 
     const res = await fetch(`${API_BASE}/api/quiz/submit`, {
       method: 'POST',
@@ -603,16 +590,21 @@
     if (!res.ok) {
       let msg = 'Gagal mengirim jawaban.';
       try { const j = await res.json(); if (j && j.message) msg = j.message; } catch (e) {}
-      throw new Error(msg);
+      const err = new Error(msg);
+      err.status = res.status;
+      throw err;
     }
 
     const json = await res.json();
     if (!json.success || !json.data || !json.data.resultId) {
-      throw new Error(json.message || 'Response tidak valid.');
+      throw new Error((json && json.message) || 'Response tidak valid.');
     }
     return json.data.resultId;
   }
 
+  // ═══════════════════════════════════════════════════════════════
+  //  API — GET RESULT
+  // ═══════════════════════════════════════════════════════════════
   async function getQuizResult(resultId) {
     const res = await fetch(`${API_BASE}/api/quiz/results/${encodeURIComponent(resultId)}`);
     if (!res.ok) {
@@ -623,9 +615,7 @@
       throw err;
     }
     const json = await res.json();
-    if (!json.success || !json.data) {
-      throw new Error(json.message || 'Response tidak valid.');
-    }
+    if (!json.success || !json.data) throw new Error((json && json.message) || 'Response tidak valid.');
     return json.data;
   }
 
@@ -647,7 +637,6 @@
     el.textContent = text || 'Memproses...';
     el.style.display = 'flex';
   }
-
   function hideQuizLoading() {
     const el = document.getElementById('quizLoading');
     if (el) el.style.display = 'none';
@@ -657,44 +646,61 @@
   //  SHOW RESULT
   // ═══════════════════════════════════════════════════════════════
   async function showResult() {
-    saveQuizProgress(); // NEW: simpan state terakhir sebelum submit
+    if (questionStartTime) {
+      questionTimings[currentQuestion] = Date.now() - questionStartTime;
+      questionStartTime = null;
+    }
+    saveQuizProgress();
+
     showQuizLoading('Mengirim jawaban...');
     document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
 
     try {
-      const resultId = await submitQuizAnswers(answers);
+      const resultId = await submitQuizAnswers();
 
       const url = new URL(window.location.href);
       url.searchParams.set('resultId', resultId);
       window.history.replaceState({}, '', url.toString());
 
-      localStorage.setItem('quizResultId', resultId);
-      localStorage.setItem('quizUserName', userName);
+      safeSet(STORAGE_KEYS.RESULT_ID, resultId);
+      safeSet(STORAGE_KEYS.USER_NAME, userName);
 
       showQuizLoading('Menyiapkan hasil...');
       const apiData = await getQuizResult(resultId);
 
-      // NEW: bersihkan progress quiz karena sudah sampai result
       clearQuizProgress();
 
-      transitionToPage(quizPage, resultPage, () => {
-        displayResult(apiData);
-      });
+      transitionToPage(quizPage, resultPage, () => displayResult(apiData));
       showLogos(true, true);
       hideQuizLoading();
-
     } catch (err) {
       hideQuizLoading();
       document.querySelectorAll('.option-btn').forEach(b => b.disabled = false);
       isTransitioning = false;
-      console.error('[Quiz] Submit/Get result gagal:', err);
-      alert(err.message || 'Terjadi kesalahan. Coba lagi ya.');
+      console.error('[Quiz] Submit/Get result gagal:', err.status, err.message);
+
+      // ── Sesuai dokumen: bedain pesan per status ──
+      let userMsg = 'Terjadi kesalahan. Coba lagi ya.';
+      if (err.status === 400)      userMsg = 'Jawaban tidak valid. Coba ulangi kuis.';
+      else if (err.status === 404) userMsg = 'Hasil tidak ditemukan. Silakan ulangi kuis.';
+      else if (err.status === 413) userMsg = 'Data terlalu besar. Coba ulangi kuis.';
+      else if (err.status === 415) userMsg = 'Format tidak didukung. Hubungi admin.';
+      else if (err.status >= 500)  userMsg = 'Server sedang bermasalah. Coba lagi sebentar lagi.';
+      else if (err.message)        userMsg = err.message;
+
+      alert(userMsg);
     }
   }
 
   // ═══════════════════════════════════════════════════════════════
-  //  APPLY RESULT BACKGROUNDS
+  //  APPLY BACKGROUNDS
   // ═══════════════════════════════════════════════════════════════
+  function getResultBgSet(t) {
+    const s = resultBackgrounds[t];
+    if (!s) return null;
+    return isDesktopViewport() ? s.desktop : s.mobile;
+  }
+
   function applyResultBackgrounds(t) {
     const bg = getResultBgSet(t);
     if (!bg) return;
@@ -709,24 +715,20 @@
   //  LAYOUT
   // ═══════════════════════════════════════════════════════════════
   function adjustResultLayout() {
-    const slide1 = document.getElementById('resultSlide1');
-    const slide2 = document.getElementById('resultSlide2');
-    const resultButtons = document.getElementById('resultButtons');
-    const disclaimer = document.querySelector('#resultMode .disclaimer');
-    const retakeBtn = document.querySelector('#resultMode .btn-retake-small');
-    if (!slide1 || !slide2 || !resultButtons || !disclaimer || !retakeBtn) return;
+    const s1 = document.getElementById('resultSlide1');
+    const s2 = document.getElementById('resultSlide2');
+    const btns = document.getElementById('resultButtons');
+    const disc = document.querySelector('#resultMode .disclaimer');
+    const ret  = document.querySelector('#resultMode .btn-retake-small');
+    if (!s1 || !s2 || !btns || !disc || !ret) return;
 
     if (isDesktopViewport()) {
-      if (resultButtons.parentElement !== slide1) {
-        slide1.appendChild(resultButtons);
-        slide1.appendChild(disclaimer);
-        slide1.appendChild(retakeBtn);
+      if (btns.parentElement !== s1) {
+        s1.appendChild(btns); s1.appendChild(disc); s1.appendChild(ret);
       }
     } else {
-      if (resultButtons.parentElement !== slide2) {
-        slide2.appendChild(resultButtons);
-        slide2.appendChild(disclaimer);
-        slide2.appendChild(retakeBtn);
+      if (btns.parentElement !== s2) {
+        s2.appendChild(btns); s2.appendChild(disc); s2.appendChild(ret);
       }
     }
   }
@@ -736,31 +738,35 @@
   // ═══════════════════════════════════════════════════════════════
   function displayResult(apiData) {
     const character = apiData.character || {};
-    const code = (character.code || '').toUpperCase();
-    const type = CODE_TO_TYPE[code] || 'D';
-    currentResultType = type;
+    const code      = (character.code || '').toUpperCase();
+    const type      = CODE_TO_TYPE[code] || 'D';
+    currentResultType  = type;
     currentResultSlide = 0;
 
-    const timestamp = new Date().toISOString();
+    // ── Debug: log timing lokal, siap kirim ke BE kalau nanti support ──
+    if (EXTENDED_ANALYTICS) {
+      console.log('[Quiz] Timings:', questionTimings);
+      console.log('[Quiz] UTM:', safeGet(STORAGE_KEYS.UTM));
+    }
+
     const scoreEl = document.getElementById('resultScoreData');
     if (scoreEl) {
       scoreEl.dataset.quizCompleted  = 'true';
       scoreEl.dataset.quizResultType = code;
       scoreEl.dataset.quizPiece      = character.name || '';
-      scoreEl.dataset.quizTotalScore = String(apiData.totalScore ?? '');
+      scoreEl.dataset.quizTotalScore = String(apiData.totalScore != null ? apiData.totalScore : '');
       scoreEl.dataset.quizAnswers    = answers.join(',');
       scoreEl.dataset.quizUserName   = userName;
-      scoreEl.dataset.quizTimestamp  = timestamp;
+      scoreEl.dataset.quizTimestamp  = new Date().toISOString();
     }
 
     window.quizResultData = {
-      userName: userName,
-      resultId: apiData.resultId,
-      totalScore: apiData.totalScore,
+      userName:    userName,
+      resultId:    apiData.resultId,
+      totalScore:  apiData.totalScore,
       riskProfile: apiData.riskProfile,
-      character: character,
-      answers: answers.slice(),
-      timestamp: timestamp
+      character:   character,
+      answers:     answers.slice()
     };
 
     applyResultBackgrounds(type);
@@ -779,7 +785,7 @@
     const shareBtn = document.getElementById('btnShareMain');
     shareBtn.className = 'btn-result';
 
-    const shareUrl = window.location.href;
+    const shareUrl  = window.location.href;
     const pieceName = character.name || 'Investor';
     const shareText = `${userName ? userName + ', ' : ''}Hasil Kuis Kepribadianku: ${pieceName}`;
 
@@ -805,7 +811,7 @@
   }
 
   // ═══════════════════════════════════════════════════════════════
-  //  RESIZE HANDLER
+  //  RESIZE
   // ═══════════════════════════════════════════════════════════════
   let resizeTimer = null;
   window.addEventListener('resize', () => {
@@ -823,37 +829,32 @@
   });
 
   // ═══════════════════════════════════════════════════════════════
-  //  SWIPE / SLIDE RESULT
+  //  SWIPE / SLIDE
   // ═══════════════════════════════════════════════════════════════
   function setupResultSwipe() {
-    const container = document.getElementById('resultContainer');
-    container.removeEventListener('touchstart', handleResultTouchStart);
-    container.removeEventListener('touchend', handleResultTouchEnd);
-    container.addEventListener('touchstart', handleResultTouchStart, { passive: true });
-    container.addEventListener('touchend', handleResultTouchEnd, { passive: true });
+    const c = document.getElementById('resultContainer');
+    c.removeEventListener('touchstart', handleResultTouchStart);
+    c.removeEventListener('touchend',   handleResultTouchEnd);
+    c.addEventListener('touchstart', handleResultTouchStart, { passive: true });
+    c.addEventListener('touchend',   handleResultTouchEnd,   { passive: true });
 
     document.querySelectorAll('.slide-indicator-result').forEach(ind => {
       ind.addEventListener('click', function() {
-        goToResultSlide(parseInt(this.dataset.index));
+        goToResultSlide(parseInt(this.dataset.index, 10));
       });
     });
   }
-
-  function handleResultTouchStart(e) {
-    touchStartX = e.changedTouches[0].screenX;
-  }
-
+  function handleResultTouchStart(e) { touchStartX = e.changedTouches[0].screenX; }
   function handleResultTouchEnd(e) {
     if (isDesktopViewport()) return;
     touchEndX = e.changedTouches[0].screenX;
     if (!touchStartX) return;
-    const diff = touchStartX - touchEndX;
-    if (Math.abs(diff) > 50) {
-      if (diff > 0 && currentResultSlide === 0) goToResultSlide(1);
-      else if (diff < 0 && currentResultSlide === 1) goToResultSlide(0);
+    const d = touchStartX - touchEndX;
+    if (Math.abs(d) > 50) {
+      if (d > 0 && currentResultSlide === 0) goToResultSlide(1);
+      else if (d < 0 && currentResultSlide === 1) goToResultSlide(0);
     }
-    touchStartX = 0;
-    touchEndX = 0;
+    touchStartX = 0; touchEndX = 0;
   }
 
   window.goToResultSlide = function(index) {
@@ -864,10 +865,10 @@
       return;
     }
     currentResultSlide = index;
-    document.getElementById('resultWrapper').style.transform = `translateX(-${currentResultSlide * 50}%)`;
+    document.getElementById('resultWrapper').style.transform =
+      `translateX(-${currentResultSlide * 50}%)`;
     updateResultIndicators();
   };
-
   function updateResultIndicators() {
     document.querySelectorAll('.slide-indicator-result').forEach((ind, idx) => {
       ind.classList.toggle('active', idx === currentResultSlide);
@@ -880,24 +881,15 @@
   async function shareImageWithTemplate() {
     showToast('Menyiapkan gambar...', true);
     try {
-      const shareContainer = document.getElementById('shareImageContainer');
+      const sc = document.getElementById('shareImageContainer');
+      sc.style.left = '0'; sc.style.position = 'fixed'; sc.style.zIndex = '9999';
+      await new Promise(r => setTimeout(r, 500));
 
-      shareContainer.style.left = '0';
-      shareContainer.style.position = 'fixed';
-      shareContainer.style.zIndex = '9999';
-
-      await new Promise(resolve => setTimeout(resolve, 500));
-
-      const canvas = await html2canvas(shareContainer, {
-        backgroundColor: null,
-        scale: 2,
-        useCORS: true,
-        allowTaint: true
+      const canvas = await html2canvas(sc, {
+        backgroundColor: null, scale: 2, useCORS: true, allowTaint: true
       });
 
-      shareContainer.style.left = '-9999px';
-      shareContainer.style.position = 'absolute';
-      shareContainer.style.zIndex = '';
+      sc.style.left = '-9999px'; sc.style.position = 'absolute'; sc.style.zIndex = '';
 
       canvas.toBlob(async (blob) => {
         const file = new File([blob], 'FYI-Result.png', { type: 'image/png' });
@@ -905,7 +897,7 @@
           try {
             await navigator.share({
               title: 'Hasil Kuis Kepribadian',
-              text: 'Mainkan F.Y.I Type dan kenali profil risiko investasimu yuk!',
+              text:  'Mainkan F.Y.I Type dan kenali profil risiko investasimu yuk!',
               files: [file]
             });
             showToast('Pilih Instagram untuk share!', true);
@@ -925,21 +917,20 @@
       showToast('⚠️ Gagal membuat gambar. Coba screenshot manual.', false);
     }
   }
-
   function downloadImage(canvas) {
-    const link = document.createElement('a');
-    link.download = 'hasil-quiz-kepribadian.png';
-    link.href = canvas.toDataURL('image/png');
-    link.click();
+    const a = document.createElement('a');
+    a.download = 'hasil-quiz-kepribadian.png';
+    a.href = canvas.toDataURL('image/png');
+    a.click();
   }
-
-  function showToast(text, isSuccess = true) {
-    const toastEl = document.getElementById('toast');
-    toastEl.textContent = text;
-    toastEl.style.opacity = '1';
-    toastEl.style.background = isSuccess ? 'rgba(46,125,50,0.9)' : 'rgba(183,28,28,0.9)';
-    toastEl.style.color = 'white';
-    setTimeout(() => { toastEl.style.opacity = '0'; }, 3000);
+  function showToast(text, ok) {
+    if (typeof ok === 'undefined') ok = true;
+    const t = document.getElementById('toast');
+    t.textContent      = text;
+    t.style.opacity    = '1';
+    t.style.background = ok ? 'rgba(46,125,50,0.9)' : 'rgba(183,28,28,0.9)';
+    t.style.color      = 'white';
+    setTimeout(() => { t.style.opacity = '0'; }, 3000);
   }
 
   // ═══════════════════════════════════════════════════════════════
@@ -948,40 +939,34 @@
   window.retakeQuiz = () => {
     const url = new URL(window.location.href);
     url.searchParams.delete('resultId');
-    // NEW: hapus semua data quiz supaya benar-benar mulai dari 0
-    localStorage.removeItem('quizResultId');
-    localStorage.removeItem('quizUserName');
+    safeRemove(STORAGE_KEYS.RESULT_ID);
+    safeRemove(STORAGE_KEYS.USER_NAME);
+    safeRemove(STORAGE_KEYS.SESSION);
     clearQuizProgress();
     window.location.replace(url.toString());
   };
 
   // ═══════════════════════════════════════════════════════════════
-  //  INITIAL STATE
+  //  INIT
   // ═══════════════════════════════════════════════════════════════
+  captureUtmOnce();
+
   heroPage.classList.add('page-visible');
-  [introPage, namePage, quizPage, resultPage].forEach(p => {
-    p.classList.add('page-hidden');
-  });
+  [introPage, namePage, quizPage, resultPage].forEach(p => p.classList.add('page-hidden'));
 
   // ═══════════════════════════════════════════════════════════════
-  //  RESTORE FROM URL (?resultId=xxx) / PROGRESS QUIZ
-  //  Priority:
-  //    1) ada resultId → tampilkan result
-  //    2) ada progress quiz → lanjutkan quiz
-  //    3) default → hero
+  //  RESTORE (URL resultId → progress → hero)
   // ═══════════════════════════════════════════════════════════════
   (async function check() {
-    const url = new URL(window.location.href);
+    const url         = new URL(window.location.href);
     const urlResultId = url.searchParams.get('resultId');
-    const storedResultId = localStorage.getItem('quizResultId');
-    const resultId = urlResultId || storedResultId;
+    const storedId    = safeGet(STORAGE_KEYS.RESULT_ID);
+    const resultId    = urlResultId || storedId;
 
-    // 1) Restore result kalau ada resultId
     if (resultId) {
       try {
         const apiData = await getQuizResult(resultId);
-
-        userName = localStorage.getItem('quizUserName') || '';
+        userName = safeGet(STORAGE_KEYS.USER_NAME) || '';
 
         [heroPage, introPage, namePage, quizPage].forEach(p => {
           p.classList.add('page-hidden');
@@ -991,24 +976,16 @@
         resultPage.classList.add('page-visible');
         showLogos(true, true);
         displayResult(apiData);
-        return; // sudah tampil result
+        return;
       } catch (err) {
-        console.warn('[Quiz] Restore result gagal:', err.message, 'status:', err.status);
+        console.warn('[Quiz] Restore result gagal:', err.status, err.message);
         url.searchParams.delete('resultId');
         window.history.replaceState({}, '', url.toString());
-        localStorage.removeItem('quizResultId');
-        // jatuh ke langkah berikutnya (restore progress / hero)
+        safeRemove(STORAGE_KEYS.RESULT_ID);
       }
     }
 
-    // 2) Kalau tidak ada result, coba restore progress quiz
-    const restored = restoreQuizProgress();
-    if (restored) {
-      // sudah pindah ke quiz page pada currentQuestion
-      return;
-    }
-
-    // 3) Kalau tidak ada progress, tetap di hero (default)
+    if (restoreQuizProgress()) return;
   })();
 })();
 </script>
