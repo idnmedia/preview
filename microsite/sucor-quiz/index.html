@@ -5,16 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
 
     <!-- SEO -->
-    <title>Kuis Kepribadian – Temukan Dirimu | F.Y.I Type</title>
-    <meta name="description" content="Ikuti kuis kepribadian F.Y.I Type dari Sucorinvest dan temukan profil risiko investasimu. Kenali dirimu dalam 7 pertanyaan singkat.">
+    <title>FYI Type: Temukan Profil Investasimu dalam Karakter Catur!</title>
+    <meta name="description" content="Setiap profil investasi punya karakter tersendiri. Yuk, jawab quiz FYI Type dari Sucor AM dan temukan representasinya dalam bidak catur!">
     <link rel="canonical" href="https://findyourinvestingtype.com/">
+    <meta name="keywords" content="FYI Type, Find Your Investing Type, Sucor AM, Sucor Asset Management, profil risiko investasi">
     <meta name="robots" content="index, follow, max-image-preview:large">
 
     <!-- Open Graph  -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://findyourinvestingtype.com/">
-    <meta property="og:title" content="Kuis Kepribadian – Temukan Dirimu | F.Y.I Type">
-    <meta property="og:description" content="Setiap investor punya strategi berbeda. Mainkan kuis F.Y.I Type dan kenali profil risiko investasimu.">
+    <meta property="og:title" content="FYI Type: Temukan Profil Investasimu dalam Karakter Catur!">
+    <meta property="og:description" content="Setiap profil investasi punya karakter tersendiri. Yuk, jawab quiz FYI Type dari Sucor AM dan temukan representasinya dalam bidak catur!">
     <meta property="og:image" content="assets/img/og-image.jpg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
@@ -23,8 +24,8 @@
 
     <!-- Twitter / X Card -->
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Kuis Kepribadian – Temukan Dirimu">
-    <meta name="twitter:description" content="Mainkan F.Y.I Type dan kenali profil risiko investasimu dalam 7 pertanyaan.">
+    <meta name="twitter:title" content="FYI Type: Temukan Profil Investasimu dalam Karakter Catur!">
+    <meta name="twitter:description" content="Setiap profil investasi punya karakter tersendiri. Yuk, jawab quiz FYI Type dari Sucor AM dan temukan representasinya dalam bidak catur!">
     <meta name="twitter:image" content="assets/img/og-image.jpg">
     <meta name="twitter:image:alt" content="Kuis Kepribadian F.Y.I Type">
 
@@ -65,7 +66,8 @@
     
     <div class="container" id="quiz1">
         <!-- Logo Kiri -->
-        <div class="main-logo" id="mainLogo"><img src="assets/img/logo-FYIType.png" alt="Logo"></div>
+        
+        <div class="main-logo" id="mainLogo"  onclick="retakeQuiz()"><img src="assets/img/logo-FYIType.png" alt="Logo"></div>
         
         <!-- Logo Kanan (khusus result) -->
         <div class="result-logo-right" id="resultLogoRight"><img src="assets/img/logo-SAM.png" alt="Logo"></div>
@@ -225,7 +227,7 @@
                             <span class="first-text">Investasi melalui reksa dana mengandung risiko. Sebelum memutuskan berinvestasi, calon investor wajib membaca dan memahami prospektus. Kinerja masa lalu tidak menjamin/mencerminkan kinerja di masa yang akan datang.</span>
                             <span class="second-text">PT Sucorinvest Asset Management berizin dan diawasi oleh<br>Otoritas Jasa Keuangan</span>
                         </div>
-                        <button class="btn-retake-small" onclick="retakeQuiz()">Coba Lagi</button>
+                
                     </div>
                 </div>
             </div>
@@ -627,23 +629,24 @@
     const resultButtons = document.getElementById('resultButtons');
     const disclaimer = document.querySelector('#resultMode .disclaimer');
     const retakeBtn = document.querySelector('#resultMode .btn-retake-small');
-    if (!slide1 || !slide2 || !resultButtons || !disclaimer || !retakeBtn) return;
+
+    // ⚠️ retakeBtn TIDAK wajib — boleh null
+    if (!slide1 || !slide2 || !resultButtons || !disclaimer) return;
 
     if (isDesktopViewport()) {
       if (resultButtons.parentElement !== slide1) {
         slide1.appendChild(resultButtons);
         slide1.appendChild(disclaimer);
-        slide1.appendChild(retakeBtn);
+        if (retakeBtn) slide1.appendChild(retakeBtn);   // guard
       }
     } else {
       if (resultButtons.parentElement !== slide2) {
         slide2.appendChild(resultButtons);
         slide2.appendChild(disclaimer);
-        slide2.appendChild(retakeBtn);
+        if (retakeBtn) slide2.appendChild(retakeBtn);   // guard
       }
     }
-  }
-
+}
   function displayResult(t) {
     const d = resultData[t];
 
@@ -693,7 +696,7 @@
     document.getElementById('userGreetingText').textContent = userName;
 
     const shareUrl = window.location.href;
-    const shareText = `${userName ? userName + ', ' : ''}Hasil Kuis Kepribadianku: ${d.piece}`;
+//    const shareText = `${userName ? userName + ', ' : ''}Hasil Kuis Kepribadianku: ${d.piece}`;
 
     const btnLanding1 = document.getElementById('btnLanding1');
     btnLanding1.textContent = d.label;
@@ -711,7 +714,8 @@
       shareBtn.classList.add('btn-share-desktop');
       shareBtn.innerHTML = 'Share ke WhatsApp';
       shareBtn.onclick = function() {
-        const waText = encodeURIComponent(`${shareText}\n\n Mainkan F.Y.I Type dan kenali profil risiko investasimu yuk!  ${shareUrl}`);
+        const waText = encodeURIComponent(`King, Queen, Knight, Rook, atau Pawn? Temukan bidak catur yang paling menggambarkan profil investasimu lewat FYI Type!  ${shareUrl}`);
+//        const waText = encodeURIComponent(`${shareText}\n\n Mainkan F.Y.I Type dan kenali profil risiko investasimu yuk!  ${shareUrl}`);
         window.open(`https://wa.me/?text=${waText}`, '_blank');
         showToast('✅ Membuka WhatsApp...', true);
       };
@@ -788,52 +792,60 @@
   }
 
   async function shareImageWithTemplate() {
-    showToast('⏳ Menyiapkan gambar...', true);
+    // ── Tampilkan overlay loading fullscreen dulu (bukan toast)
+    //    supaya shareImageContainer tidak pernah kelihatan user
+    showQuizLoading('Menyiapkan gambar...');
+
+    const sc = document.getElementById('shareImageContainer');
     try {
-      const shareContainer = document.getElementById('shareImageContainer');
-      
-      shareContainer.style.left = '0';
-      shareContainer.style.position = 'fixed';
-      shareContainer.style.zIndex = '9999';
-      
-      await new Promise(resolve => setTimeout(resolve, 500));
-      
-      const canvas = await html2canvas(shareContainer, { 
-        backgroundColor: null, 
-        scale: 2, 
-        useCORS: true, 
-        allowTaint: true 
+      // Elemen tetap dipindah ke viewport supaya html2canvas aman
+      // (terutama iOS Safari), TAPI sudah ketutup overlay di atasnya.
+      sc.style.left = '0';
+      sc.style.position = 'fixed';
+      sc.style.zIndex = '9999';
+      await new Promise(r => setTimeout(r, 500));
+
+      const canvas = await html2canvas(sc, {
+        backgroundColor: null, scale: 2, useCORS: true, allowTaint: true
       });
-      
-      shareContainer.style.left = '-9999px';
-      shareContainer.style.position = 'absolute';
-      shareContainer.style.zIndex = '';
-      
+
+      // Balikin elemen ke posisi tersembunyi, baru tutup overlay
+      sc.style.left = '-9999px';
+      sc.style.position = 'absolute';
+      sc.style.zIndex = '';
+      hideQuizLoading();
+
       canvas.toBlob(async (blob) => {
         const file = new File([blob], 'FYI-Result.png', { type: 'image/png' });
         if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
           try {
-            await navigator.share({ 
-              title: 'Hasil Kuis Kepribadian', 
-              text: 'Mainkan F.Y.I Type dan kenali profil risiko investasimu yuk!', 
-              files: [file] 
+            await navigator.share({
+              title: 'Hasil Kuis Kepribadian',
+              text:  'Mainkan F.Y.I Type dan kenali profil risiko investasimu yuk!',
+              files: [file]
             });
             showToast('Pilih Instagram untuk share!', true);
           } catch (err) {
-            if (err.name !== 'AbortError') { 
+            if (err.name !== 'AbortError') {
               downloadImage(canvas);
-              showToast('📥 Gambar diunduh! Buka IG & upload ke Story ya.', true); 
+              showToast('📥 Gambar diunduh! Buka IG & upload ke Story ya.', true);
             }
           }
-        } else { 
+        } else {
           downloadImage(canvas);
-          showToast('📥 Gambar diunduh! Buka IG & upload ke Story ya.', true); 
+          showToast('📥 Gambar diunduh! Buka IG & upload ke Story ya.', true);
         }
       }, 'image/png');
-    } catch (err) { 
-      showToast('⚠️ Gagal membuat gambar. Coba screenshot manual.', false); 
+    } catch (err) {
+      // Pastikan elemen & overlay dibersihkan kalau error
+      sc.style.left = '-9999px';
+      sc.style.position = 'absolute';
+      sc.style.zIndex = '';
+      hideQuizLoading();
+      console.error('[Share]', err);
+      showToast('⚠️ Gagal membuat gambar. Coba screenshot manual.', false);
     }
-  }
+}
 
   function downloadImage(canvas) {
     const link = document.createElement('a');
