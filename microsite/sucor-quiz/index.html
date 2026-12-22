@@ -63,7 +63,6 @@
 </head>
 <body>
     
-    
     <div class="container" id="quiz1">
         <!-- Logo Kiri -->
         
@@ -89,7 +88,7 @@
             </picture>
             <div class="bottom-section">
                 <p class="intro-second-desc">Seperti bidak catur, setiap investor punya cara berbeda dalam mengambil langkah.</p>
-                <p class="intro-second-desc">Mainkan F.Y.I Type dan kenali profil risiko investasimu.</p>
+                <p class="intro-second-desc">Yuk, mainkan F.Y.I Type dan kenali profil risiko investasimu!</p>
                 <button class="btn-start-quiz" id="btnStartQuiz"><img src="assets/img/letsmove-btn.png" alt="Mulai Kuis"></button>
             </div>
         </div>
@@ -790,61 +789,111 @@
       ind.classList.toggle('active', idx === currentResultSlide);
     });
   }
+    
+  
+    
+    
+function showQuizLoading(text) {
+  let el = document.getElementById('quizLoading');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'quizLoading';
+    el.style.cssText =
+      'position:fixed;inset:0;background:#0F1A2C;' +
+      'display:flex;align-items:center;justify-content:center;' +
+      'color:#fff;font-family:inherit;font-size:16px;' +
+      'text-align:center;padding:20px;z-index:2147483647;';
+    document.body.appendChild(el);
+  }
+  el.textContent = text || 'Memproses...';
+  el.style.display = 'flex';
+}
+
+function hideQuizLoading() {
+  const el = document.getElementById('quizLoading');
+  if (el) el.style.display = 'none';
+}
+     
 
   async function shareImageWithTemplate() {
-    // ── Tampilkan overlay loading fullscreen dulu (bukan toast)
-    //    supaya shareImageContainer tidak pernah kelihatan user
-    showQuizLoading('Menyiapkan gambar...');
+  showQuizLoading('Menyiapkan gambar...');
 
-    const sc = document.getElementById('shareImageContainer');
-    try {
-      // Elemen tetap dipindah ke viewport supaya html2canvas aman
-      // (terutama iOS Safari), TAPI sudah ketutup overlay di atasnya.
-      sc.style.left = '0';
-      sc.style.position = 'fixed';
-      sc.style.zIndex = '9999';
-      await new Promise(r => setTimeout(r, 500));
+  const sc = document.getElementById('shareImageContainer');
 
-      const canvas = await html2canvas(sc, {
-        backgroundColor: null, scale: 2, useCORS: true, allowTaint: true
-      });
+  // Simpan style sebelumnya biar bisa dibalikin
+  const prev = {
+    left: sc.style.left,
+    position: sc.style.position,
+    zIndex: sc.style.zIndex,
+    transition: sc.style.transition,
+    animation: sc.style.animation,
+    transform: sc.style.transform
+  };
 
-      // Balikin elemen ke posisi tersembunyi, baru tutup overlay
-      sc.style.left = '-9999px';
-      sc.style.position = 'absolute';
-      sc.style.zIndex = '';
-      hideQuizLoading();
+  // Bekukan semua animasi/transisi → nggak ada slide/zoom visible
+  sc.style.transition = 'none';
+  sc.style.animation  = 'none';
+  sc.style.transform  = 'none';
 
-      canvas.toBlob(async (blob) => {
-        const file = new File([blob], 'FYI-Result.png', { type: 'image/png' });
-        if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-          try {
-            await navigator.share({
-              title: 'Hasil Kuis Kepribadian',
-              text:  'Mainkan F.Y.I Type dan kenali profil risiko investasimu yuk!',
-              files: [file]
-            });
-            showToast('Pilih Instagram untuk share!', true);
-          } catch (err) {
-            if (err.name !== 'AbortError') {
-              downloadImage(canvas);
-              showToast('📥 Gambar diunduh! Buka IG & upload ke Story ya.', true);
-            }
+  try {
+    sc.style.left = '0';
+    sc.style.position = 'fixed';
+    sc.style.zIndex = '9999';
+    // Overlay opaque (#0F1A2C) di z-index 2147483647 nutupin semuanya.
+
+    // Force paint sekali (biar html2canvas dapat layout final)
+    void sc.offsetWidth;
+
+    await new Promise(r => setTimeout(r, 300));  // 500→300, tetap aman untuk iOS
+
+    const canvas = await html2canvas(sc, {
+      backgroundColor: null,
+      scale: 2,
+      useCORS: true,
+      allowTaint: true
+    });
+
+    // Balikin posisi + style
+    sc.style.left       = prev.left       || '-9999px';
+    sc.style.position   = prev.position   || 'absolute';
+    sc.style.zIndex     = prev.zIndex     || '';
+    sc.style.transition = prev.transition || '';
+    sc.style.animation  = prev.animation  || '';
+    sc.style.transform  = prev.transform  || '';
+    hideQuizLoading();
+
+    canvas.toBlob(async (blob) => {
+      const file = new File([blob], 'FYI-Result.png', { type: 'image/png' });
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            title: 'Hasil Kuis Kepribadian',
+            text:  'Mainkan F.Y.I Type dan kenali profil risiko investasimu yuk!',
+            files: [file]
+          });
+          showToast('Pilih Instagram untuk share!', true);
+        } catch (err) {
+          if (err.name !== 'AbortError') {
+            downloadImage(canvas);
+            showToast('📥 Gambar diunduh! Buka IG & upload ke Story ya.', true);
           }
-        } else {
-          downloadImage(canvas);
-          showToast('📥 Gambar diunduh! Buka IG & upload ke Story ya.', true);
         }
-      }, 'image/png');
-    } catch (err) {
-      // Pastikan elemen & overlay dibersihkan kalau error
-      sc.style.left = '-9999px';
-      sc.style.position = 'absolute';
-      sc.style.zIndex = '';
-      hideQuizLoading();
-      console.error('[Share]', err);
-      showToast('⚠️ Gagal membuat gambar. Coba screenshot manual.', false);
-    }
+      } else {
+        downloadImage(canvas);
+        showToast('📥 Gambar diunduh! Buka IG & upload ke Story ya.', true);
+      }
+    }, 'image/png');
+  } catch (err) {
+    sc.style.left       = prev.left       || '-9999px';
+    sc.style.position   = prev.position   || 'absolute';
+    sc.style.zIndex     = prev.zIndex     || '';
+    sc.style.transition = prev.transition || '';
+    sc.style.animation  = prev.animation  || '';
+    sc.style.transform  = prev.transform  || '';
+    hideQuizLoading();
+    console.error('[Share]', err);
+    showToast('⚠️ Gagal membuat gambar. Coba screenshot manual.', false);
+  }
 }
 
   function downloadImage(canvas) {
